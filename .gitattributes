@@ -1,0 +1,22 @@
+# Left out of the Composer package (dist archives, and path-repository copies).
+/.github export-ignore
+/legacy export-ignore
+/tests export-ignore
+/styles export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/composer.lock export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/phpunit.xml.dist export-ignore
+/playwright.config.js export-ignore
+# Untracked, but a path-repository copy (the test fixture's) would take them.
+/vendor export-ignore
+/node_modules export-ignore
+/.phpunit.result.cache export-ignore
+/test-results export-ignore
+/playwright-report export-ignore
+/.phan export-ignore
+/.php-cs-fixer.php export-ignore
+/.php-cs-fixer.cache export-ignore
+/.editorconfig export-ignore

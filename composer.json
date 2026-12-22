@@ -1,0 +1,44 @@
+{
+  "name": "tangible/wp-connect",
+  "description": "Connects a WordPress plugin to tangible.one: the site's account connection, consent, and the setup questions about them.",
+  "type": "jetpack-library",
+  "license": "GPL-2.0-or-later",
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/TangibleInc/wp-foundation"
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "tangible/wp-foundation": "dev-main"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.92",
+    "phan/phan": "^5.5",
+    "php-stubs/wordpress-stubs": "^6.9 || ^7.0",
+    "php-stubs/wordpress-tests-stubs": "^6.9 || ^7.0",
+    "phpunit/phpunit": "^9.6",
+    "roots/wordpress-no-content": "*",
+    "wp-phpunit/wp-phpunit": "*",
+    "yoast/phpunit-polyfills": "^2.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Tangible\\Connect\\": "src/"
+    }
+  },
+  "extra": {
+    "textdomain": "tangible-connect"
+  },
+  "scripts": {
+    "test": "phpunit",
+    "check": "bash tests/structure/check.sh",
+    "cs-check": "php-cs-fixer fix --dry-run --diff",
+    "cs-fix": "php-cs-fixer fix",
+    "phan": "phan --allow-polyfill-parser --no-progress-bar"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
