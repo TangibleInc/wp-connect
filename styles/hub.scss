@@ -1,0 +1,17 @@
+// Source of assets/hub.css: rebuild with `npm run build:css`.
+//
+// Settings → Tangible Hub: the parts of @tangible/ui (MIT, published on npm with
+// its SCSS sources) the page uses, emitted unlayered because WordPress admin
+// styles are unlayered and would beat layered rules.
+/*! Built from styles/hub.scss: @tangible/ui (MIT, https://www.npmjs.com/package/@tangible/ui), wp-admin-theme.css and layout.css. Rebuild: npm run build:css */
+@use "sass:meta";
+@use "@tangible/ui/styles/index.scss" with (
+  $components: (button, card, chip, notice),
+  $layers: false
+);
+
+// The WordPress admin's look: its colour scheme, 13px controls, the system font.
+@include meta.load-css("wp-admin-theme.css");
+
+// Where things go on the page, after the components it adjusts.
+@include meta.load-css("layout.css");

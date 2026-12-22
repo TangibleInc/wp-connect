@@ -1,11 +1,9 @@
 /*
- * Tangible Hub — layout, per the Plugin Wizard Figma's "Tangible Hub"
- * section. Colour, type and controls come from @tangible/ui (tui.css) in
- * the WordPress admin theme (wp-admin-theme.css); this file places the
- * pieces and sets the design's few values of its own.
+ * Tangible Hub: where things go, per the Plugin Wizard Figma's "Tangible Hub"
+ * section. Ported from the framework's Hub, for the cards this one has.
  *
- * Small print is #757575 (the design's foreground/alt, 4.6:1 on white),
- * not the admin theme's --tui-color-fg-muted (#949494, 3:1).
+ * Small print is #757575 (4.6:1 on white), not the admin theme's
+ * --tui-color-fg-muted (#949494, 3:1).
  */
 
 .tgbl-hub {
@@ -16,7 +14,6 @@
   --tui-card-border: var(--tgbl-hub-border);
   --tui-card-radius: 8px;
   --tui-card-shadow: none;
-  --tui-progress-track: #d6d6d6;
 }
 
 /* The page: white, rounded, a header band over padded content. */
@@ -54,38 +51,21 @@ hr.tgbl-hub-notices ~ .notice { margin: 8px 8px 8px 0; }
 .tgbl-hub .tui-button.is-style-link { min-height: 0; padding: 0; font-size: 12px; line-height: 16px; text-decoration: none; }
 .tgbl-hub .tui-button.is-style-link:hover,
 .tgbl-hub .tui-button.is-style-link:focus-visible { text-decoration: underline; }
-.tgbl-hub .tui-card__head .tui-button.is-style-link,
-.tgbl-hub .tgbl-hub__band .tui-button.is-style-link { font-size: 13px; line-height: 20px; }
 
 /* Cards: header 24/24/16, body 0/24/24. */
 .tgbl-hub .tui-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   padding: 24px 24px 16px; }
 .tgbl-hub .tui-card__body { padding: 0 24px 24px; }
 
-/* The Connect round trip's outcome: shaped like the band, in its own tone. */
+/* The Connect round trip's outcome: a notice in its own tone. */
 .tgbl-hub .tgbl-hub__flash { margin: 0 0 24px; border: 0; border-radius: 8px; }
 .tgbl-hub .tgbl-hub__flash .tui-notice__inner { padding: 16px 24px; }
 .tgbl-hub .tgbl-hub__flash .tui-notice__body { padding: 0; font-size: 13px; line-height: 20px; }
-
-/* The Connect band. */
-.tgbl-hub .tgbl-hub__band { margin: 0 0 24px; border: 0; border-radius: 8px; }
-.tgbl-hub .tgbl-hub__band .tui-notice__inner { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 24px; }
-.tgbl-hub .tgbl-hub__band-text { display: grid; gap: 4px; flex: 1 1 420px; }
-.tgbl-hub .tgbl-hub__band .tui-notice__body { padding: 0; color: var(--tgbl-hub-fg-alt); font-size: 13px; line-height: 20px; }
-.tgbl-hub .tgbl-hub__band-actions { display: flex; align-items: center; gap: 16px; }
 
 /* A 40px tile for a plugin's icon. */
 .tgbl-hub .tgbl-hub__tile { display: inline-flex; flex: none; align-items: center; justify-content: center;
   width: 40px; height: 40px; border-radius: 8px; background: var(--tgbl-hub-subdued); color: #1e1e1e; }
 .tgbl-hub .tgbl-hub__tile img { display: block; width: 24px; height: 24px; }
-
-/* Finish setting up. */
-.tgbl-hub .tgbl-hub__list,
-.tgbl-hub .tgbl-hub__more,
-.tgbl-hub .tgbl-hub__notes { margin: 0; padding: 0; list-style: none; }
-.tgbl-hub .tgbl-hub__setup { display: flex; align-items: center; gap: 16px; margin: 0; }
-.tgbl-hub .tgbl-hub__setup + .tgbl-hub__setup { margin-top: 16px; }
-.tgbl-hub .tgbl-hub__progress { flex: none; width: 160px; --tui-progress-block-size: 12px; }
 
 /* Your Tangible plugins: a table, the design's columns. */
 .tgbl-hub .tgbl-hub__table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -93,7 +73,7 @@ hr.tgbl-hub-notices ~ .notice { margin: 8px 8px 8px 0; }
   text-transform: uppercase; color: var(--tgbl-hub-fg-alt); text-align: left; }
 .tgbl-hub .tgbl-hub__table thead th:nth-child(2) { width: 136px; }
 .tgbl-hub .tgbl-hub__table thead th:nth-child(3) { width: 176px; }
-.tgbl-hub .tgbl-hub__table thead th:last-child { width: 128px; padding-right: 24px; }
+.tgbl-hub .tgbl-hub__table thead th:last-child { padding-right: 24px; }
 .tgbl-hub .tgbl-hub__table tbody th,
 .tgbl-hub .tgbl-hub__table td { padding: 16px 24px 16px 0; border-top: 1px solid var(--tgbl-hub-border);
   vertical-align: middle; text-align: left; font-weight: normal; }
@@ -128,26 +108,7 @@ hr.tgbl-hub-notices ~ .notice { margin: 8px 8px 8px 0; }
 .tgbl-hub .tgbl-hub__chip .tui-chip__text { color: #1e1e1e; }
 .tgbl-hub .tgbl-hub__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
-/* More from Tangible. */
-.tgbl-hub .tgbl-hub__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
-.tgbl-hub .tgbl-hub__more li { display: flex; align-items: flex-start; gap: 16px; margin: 0; }
-.tgbl-hub .tgbl-hub__more a { color: var(--tui-theme-primary-base); text-decoration: none; }
-
-/* Notifications. */
-.tgbl-hub .tgbl-hub__notes { margin-top: -8px; }
-.tgbl-hub .tgbl-hub__note { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 16px 0; }
-.tgbl-hub .tgbl-hub__note:last-child { padding-bottom: 0; }
-.tgbl-hub .tgbl-hub__note + .tgbl-hub__note { border-top: 1px solid var(--tgbl-hub-border); }
-.tgbl-hub .tgbl-hub__note.is-unread::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 6px;
-  border-radius: 50%; background: var(--tui-theme-primary-base); }
-.tgbl-hub .tgbl-hub__note p:not(.tgbl-hub__small) { color: var(--tgbl-hub-fg-alt); }
-.tgbl-hub .tgbl-hub__note .tui-icon-button { flex: none; }
-
 /* This site. */
-.tgbl-hub .tgbl-hub__toggle { display: grid; gap: 4px; }
-.tgbl-hub .tgbl-hub__toggle .tui-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
-.tgbl-hub .tgbl-hub__toggle .tgbl-hub__small { padding-left: 44px; }
-.tgbl-hub .tgbl-hub__divider { margin: 24px 0; border: 0; border-top: 1px solid var(--tgbl-hub-border); }
 .tgbl-hub .tgbl-hub__usage { display: grid; gap: 4px; justify-items: start; }
 
 /* tangible.one. */

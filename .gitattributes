@@ -1,6 +1,5 @@
 # Left out of the Composer package (dist archives, and path-repository copies).
 /.github export-ignore
-/legacy export-ignore
 /tests export-ignore
 /styles export-ignore
 /.gitattributes export-ignore

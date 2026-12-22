@@ -6,12 +6,19 @@
   "scripts": {
     "fixture": "cd tests/fixtures/connect-demo && rm -rf vendor jetpack_vendor composer.lock && composer update --no-dev --no-interaction --no-progress",
     "dev": "npm run fixture && npm run site",
-    "site": "wp-playground-cli server --php=8.2 --port=9410 --login --blueprint=tests/blueprint.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php",
-    "site:without": "wp-playground-cli server --php=8.2 --port=9411 --login --blueprint=tests/blueprint-without.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php",
-    "test:e2e": "playwright test"
+    "site": "wp-playground-cli server --php=8.2 --port=9410 --login --blueprint=tests/blueprint.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./assets:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/assets --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php",
+    "site:without": "wp-playground-cli server --php=8.2 --port=9411 --login --blueprint=tests/blueprint-without.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./assets:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/assets --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php",
+    "test:e2e": "playwright test",
+    "build:css": "sass --no-source-map --style=compressed --load-path=node_modules styles/hub.scss assets/hub.css",
+    "check:css": "sass --quiet --no-source-map --style=compressed --load-path=node_modules styles/hub.scss | cmp - assets/hub.css",
+    "fixture:framework": "rm -rf tests/fixtures/framework-demo/vendor && git clone --quiet --depth 1 https://github.com/TangibleInc/framework tests/fixtures/framework-demo/vendor/tangible/framework",
+    "site:beside-first": "wp-playground-cli server --php=8.2 --port=9412 --login --blueprint=tests/blueprint-beside.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./assets:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/assets --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php --mount=./tests/fixtures/framework-demo:/wordpress/wp-content/plugins/a-framework-demo",
+    "site:beside-last": "wp-playground-cli server --php=8.2 --port=9413 --login --blueprint=tests/blueprint-beside.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./assets:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/assets --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php --mount=./tests/fixtures/framework-demo:/wordpress/wp-content/plugins/z-framework-demo"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
-    "@wp-playground/cli": "^3.0.0"
+    "@tangible/ui": "0.3.11",
+    "@wp-playground/cli": "^3.0.0",
+    "sass": "1.109.0"
   }
 }

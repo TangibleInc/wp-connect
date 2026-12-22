@@ -60,6 +60,7 @@ final class SiteConnection {
         add_action('tangible_connect_cleared', [$this, 'forgetAccountAnswers']);
         add_action('admin_post_'.self::PREFIX.'start', [$this, 'receiveStart']);
         add_action('admin_post_'.self::PREFIX.'return', [$this, 'receiveReturn']);
+        add_action('admin_post_'.self::PREFIX.'confirm', [$this, 'receiveConfirm']);
         add_action('admin_post_'.self::PREFIX.'disconnect', [$this, 'receiveDisconnect']);
     }
 
@@ -136,6 +137,32 @@ final class SiteConnection {
         return $this->actionUrl('start', ['return_to' => $returnTo, 'plugin' => $slug]);
     }
 
+    /** A link that asks tangible.one to verify the site again, for an admin. */
+    public function confirmUrl(string $returnTo): string {
+        return $this->actionUrl('confirm', ['return_to' => $returnTo]);
+    }
+
+    /** Where the account's owner manages connected sites, on tangible.one. */
+    public function manageUrl(): string {
+        return $this->appBase().'/websites/connected';
+    }
+
+    /**
+     * How this admin's last connect, check or disconnect went, once:
+     * 'connected', 'denied', 'error', 'verified', 'unverified', 'revoked',
+     * 'disconnected', or '' when there is nothing to say.
+     */
+    public function takeOutcome(): string {
+        $key = $this->outcomeKey();
+        $outcome = get_transient($key);
+        if (!\is_string($outcome)) {
+            return '';
+        }
+        delete_transient($key);
+
+        return $outcome;
+    }
+
     /** A link that disconnects the site, for an admin. */
     public function disconnectUrl(string $returnTo): string {
         return $this->actionUrl('disconnect', ['return_to' => $returnTo]);
@@ -182,7 +209,7 @@ final class SiteConnection {
         $flow = get_transient($this->flowKey($userId));
         // Expired, already used, or another user started it.
         if (!\is_array($flow) || empty($flow['state'])) {
-            return ['status' => 'error', 'return_to' => admin_url()];
+            return ['status' => 'error', 'return_to' => admin_url('options-general.php?page='.Hub::PAGE)];
         }
         $returnTo = (string) $flow['return_to'];
         $state = \is_string($query['state'] ?? null) ? $query['state'] : '';
@@ -270,13 +297,26 @@ final class SiteConnection {
         $this->authorize('return');
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- authorize() checked it.
         $result = $this->handleReturn(get_current_user_id(), wp_unslash($_GET));
+        $this->setOutcome($result['status']);
         wp_safe_redirect($result['return_to']);
+        exit;
+    }
+
+    public function receiveConfirm(): never {
+        $this->authorize('confirm');
+        // Only an unverified public site has anything to check.
+        if ($this->isConnected() && !$this->isVerified() && !$this->isLocalSite()) {
+            $status = $this->confirm();
+            $this->setOutcome('active' === $status ? 'verified' : $status);
+        }
+        wp_safe_redirect($this->requestedReturn());
         exit;
     }
 
     public function receiveDisconnect(): never {
         $this->authorize('disconnect');
         $this->disconnect();
+        $this->setOutcome('disconnected');
         wp_safe_redirect($this->requestedReturn());
         exit;
     }
@@ -414,6 +454,15 @@ final class SiteConnection {
     /** RFC 7636 S256: base64url(sha256(verifier)), unpadded. */
     private function challenge(string $verifier): string {
         return rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+    }
+
+    /** Per admin, so two of them don't read each other's. */
+    private function outcomeKey(): string {
+        return self::PREFIX.'outcome_'.get_current_user_id();
+    }
+
+    private function setOutcome(string $outcome): void {
+        set_transient($this->outcomeKey(), $outcome, 300);
     }
 
     private function flowKey(int $userId): string {

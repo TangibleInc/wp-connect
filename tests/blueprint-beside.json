@@ -1,0 +1,10 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/options-general.php?page=tangible-home",
+  "steps": [
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; foreach ( glob( WP_PLUGIN_DIR . '/*-demo/*.php' ) as $file ) { $result = activate_plugin( plugin_basename( $file ) ); if ( is_wp_error( $result ) ) { throw new Exception( $result->get_error_message() ); } }"
+    }
+  ]
+}
