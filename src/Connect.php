@@ -22,11 +22,17 @@ final class Connect {
     /** The questions a plugin can offer in its setup. */
     private const QUESTIONS = ['connect', 'telemetry', 'marketing'];
 
+    /** The questions that get an answer, and tangible.one's names for them. */
+    private const WIRE_KEYS = ['telemetry' => 'telemetry_extended', 'marketing' => 'marketing'];
+
     /** @var array<string, self> */
     private static array $registered = [];
 
     /** One per site, whatever the number of plugins. */
     private static ?SiteConnection $siteConnection = null;
+
+    /** One per site too: an answer covers every plugin on it. */
+    private static ?Answers $siteAnswers = null;
 
     /** @param list<string> $questions */
     private function __construct(
@@ -34,6 +40,7 @@ final class Connect {
         public readonly Identity $identity,
         private readonly array $questions,
         private readonly SiteConnection $site,
+        private readonly Answers $answers,
     ) {
     }
 
@@ -56,11 +63,14 @@ final class Connect {
         $slug = $plugin->slug;
         $site = self::$siteConnection ??= new SiteConnection();
         $site->wire();
+        $answers = self::$siteAnswers ??= new Answers($site);
         $known = self::$registered[$slug] ?? null;
         if (null !== $known) {
             if ($known->plugin->file !== $plugin->file) {
                 throw new \LogicException(esc_html("Connect::register(): the slug \"{$slug}\" is already registered by another plugin"));
             }
+
+            $known->wire();
 
             return $known;
         }
@@ -76,7 +86,10 @@ final class Connect {
             self::refuseUnknown($question);
         }
 
-        return self::$registered[$slug] = new self($plugin, $identity, $questions, $site);
+        $connect = self::$registered[$slug] = new self($plugin, $identity, $questions, $site, $answers);
+        $connect->wire();
+
+        return $connect;
     }
 
     /** Whether the plugin's setup may ask this question: 'connect', 'telemetry' or 'marketing'. */
@@ -94,6 +107,59 @@ final class Connect {
     /** The connection this plugin shares with the site's other free plugins. */
     public function site(): SiteConnection {
         return $this->site;
+    }
+
+    /**
+     * Whether a question already has an answer: 'telemetry' or 'marketing'.
+     * One answer covers the whole site, and an answer the connected account
+     * gave elsewhere counts.
+     */
+    public function isAnswered(string $question): bool {
+        return $this->answers->isAnswered(self::wireKey($question));
+    }
+
+    /**
+     * Store someone's answer to 'telemetry' or 'marketing', and try to send
+     * it. It applies at once; if tangible.one can't be reached it is sent
+     * later.
+     *
+     * The caller has checked that this person may answer for the site.
+     *
+     * @param string $wording the exact text they saw, kept as the record
+     * @param string $email the address they typed, for marketing on a site that isn't connected
+     */
+    public function record(string $question, bool $granted, string $wording, string $email = ''): void {
+        $this->answers->record(self::wireKey($question), $granted, $wording, $email);
+        $this->sendPending();
+    }
+
+    /** Send any answers still waiting. Contacts nobody when there are none. */
+    public function sendPending(): void {
+        $this->answers->send($this->plugin);
+    }
+
+    /** The site's answers, shared by every plugin on it. */
+    public function answers(): Answers {
+        return $this->answers;
+    }
+
+    /** WordPress calls this: opening the plugin's setup is another chance to send what is waiting. */
+    public function retryOnSetup(): void {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only compares which page is open.
+        if (($_GET['page'] ?? '') === $this->plugin->slug.'-setup' && current_user_can('manage_options')) {
+            $this->sendPending();
+        }
+    }
+
+    private function wire(): void {
+        if (false === has_action('admin_init', [$this, 'retryOnSetup'])) {
+            add_action('admin_init', [$this, 'retryOnSetup']);
+        }
+    }
+
+    private static function wireKey(string $question): string {
+        return self::WIRE_KEYS[$question]
+            ?? throw new \InvalidArgumentException(esc_html("Connect: \"{$question}\" isn't a question with an answer, only ".implode(', ', array_keys(self::WIRE_KEYS))));
     }
 
     /** A misspelt question would otherwise go unasked, and nobody would know why. */

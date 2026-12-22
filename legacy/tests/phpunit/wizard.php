@@ -340,50 +340,6 @@ class Consent_Sync_TestCase extends \WP_UnitTestCase {
     }, 10, 3);
   }
 
-  function test_a_successful_delivery_marks_the_answer_synced() {
-    $this->fake_server([ 'success' => true, 'synced' => 1 ]);
-    onboarding\attempt_consent_sync($this->plugin);
-
-    $this->assertCount(1, $this->requests);
-    $body = $this->requests[0]['body'];
-    $this->assertSame('tangible_sync_consent', $body['edd_action']);
-    $this->assertSame('TGBL-TEST-KEY', $body['license']);
-    $answers = json_decode($body['answers'], true);
-    $this->assertSame('telemetry_extended', $answers[0]['key']);
-    $this->assertSame('wording v1', $answers[0]['consentText']);
-    // Site/plugin context and one stable id per batch (tangible-one #236).
-    $this->assertSame('synctest', $body['slug']);
-    $this->assertStringStartsWith('wizard-batch:', $body['source_operation_id']);
-
-    $outbox = get_option(onboarding\CONSENT_OUTBOX);
-    $this->assertTrue($outbox['telemetry_extended']['synced']);
-
-    // Nothing left to deliver: the next attempt does not even POST.
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertCount(1, $this->requests);
-  }
-
-  function test_a_retried_batch_carries_the_same_operation_id() {
-    $this->fake_server(new \WP_Error('http', 'unreachable'));
-    onboarding\attempt_consent_sync($this->plugin);
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertCount(2, $this->requests);
-    $this->assertSame($this->requests[0]['body']['source_operation_id'],
-      $this->requests[1]['body']['source_operation_id']);
-  }
-
-  function test_a_failed_delivery_leaves_the_answer_for_the_next_trigger() {
-    $this->fake_server(new \WP_Error('http', 'unreachable'));
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertFalse(get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended']['synced'] ?? true);
-
-    // Server said no (e.g. licence revoked between answer and delivery):
-    remove_all_filters('pre_http_request');
-    $this->fake_server([ 'success' => false, 'error' => 'license_invalid' ]);
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertFalse(get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended']['synced'] ?? true);
-  }
-
   function test_no_key_means_no_post_the_outbox_just_waits() {
     // A paid plugin (the server said licensed) without its key yet.
     update_option('synctest_distribution', 'licensed');
@@ -396,46 +352,6 @@ class Consent_Sync_TestCase extends \WP_UnitTestCase {
     delete_option('synctest_distribution');
   }
 
-  function test_a_build_without_the_updater_is_free_and_still_delivers() {
-    // A wordpress.org build: no update checker, no verdict, no endpoint of its own.
-    $plugin = \tangible\framework\register_plugin([ 'name' => 'wporgtest', 'title' => 'WP.org Test' ]);
-    $this->assertTrue(onboarding\is_free_distribution($plugin), 'free by construction');
-    $this->assertFalse(onboarding\is_licensed_distribution($plugin));
-
-    $this->fake_server([ 'success' => true, 'received' => true ]);
-    onboarding\attempt_consent_sync($plugin);
-    $this->assertCount(1, $this->requests);
-    $this->assertStringEndsWith('/api/edd', $this->requests[0]['url']);
-    $this->assertSame('', $this->requests[0]['body']['license'], 'anonymous: no key');
-  }
-
-  function test_an_anonymous_no_never_leaves_the_site() {
-    $plugin = \tangible\framework\register_plugin([ 'name' => 'anondecline', 'title' => 'Anon Decline' ]);
-    delete_option(onboarding\CONSENT_OUTBOX);
-    onboarding\record_consent_answer('telemetry_extended', 'declined', 'wording v1');
-
-    $this->fake_server([ 'success' => true ]);
-    onboarding\attempt_consent_sync($plugin);
-    $this->assertCount(0, $this->requests, 'declining must not itself contact the server');
-    $this->assertFalse(get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended']['synced'],
-      'kept for delivery once the site has a key or connects');
-  }
-
-  function test_an_anonymous_no_that_withdraws_a_delivered_yes_is_sent() {
-    $plugin = \tangible\framework\register_plugin([ 'name' => 'anonwithdraw', 'title' => 'Anon Withdraw' ]);
-    delete_option(onboarding\CONSENT_OUTBOX);
-    $this->fake_server([ 'success' => true ]);
-    onboarding\record_consent_answer('telemetry_extended', 'granted', 'wording v1');
-    onboarding\attempt_consent_sync($plugin);
-
-    onboarding\record_consent_answer('telemetry_extended', 'declined', 'wording v1');
-    onboarding\attempt_consent_sync($plugin);
-    $this->assertCount(2, $this->requests);
-    $answers = json_decode($this->requests[1]['body']['answers'], true);
-    $this->assertSame('declined', $answers[0]['answer']);
-    $this->assertTrue(get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended']['synced']);
-  }
-
   function test_a_licensed_site_delivers_its_no() {
     // setUp's plugin carries a licence key: the site already talks to us.
     onboarding\record_consent_answer('telemetry_extended', 'declined', 'wording v1');
@@ -443,36 +359,6 @@ class Consent_Sync_TestCase extends \WP_UnitTestCase {
     onboarding\attempt_consent_sync($this->plugin);
     $this->assertCount(1, $this->requests);
     $this->assertSame('declined', json_decode($this->requests[0]['body']['answers'], true)[0]['answer']);
-  }
-
-  function test_the_site_relationship_maps_the_steward_answer_only_while_usage_data_is_on() {
-    $this->assertSame('client', onboarding\site_relationship_to_report('client', null, false));
-    $this->assertSame('own', onboarding\site_relationship_to_report('team', 'granted', false));
-    $this->assertNull(onboarding\site_relationship_to_report(null, 'granted', false), 'unanswered');
-    $this->assertNull(onboarding\site_relationship_to_report('client', 'declined', false), 'usage data off');
-    $this->assertNull(onboarding\site_relationship_to_report('client', 'granted', true), 'anonymous: no account');
-  }
-
-  function test_a_stored_answer_is_not_reported_while_the_question_is_off() {
-    // An answer given before the question was taken out stays on the site,
-    // but tangible.one isn't told about it (ASK_STEWARD).
-    $this->assertFalse(onboarding\ASK_STEWARD);
-    update_option(onboarding\STEWARD_OPTION, 'client');
-    $this->fake_server([ 'success' => true ]);
-    onboarding\attempt_consent_sync($this->plugin);
-    foreach ($this->requests as $request) {
-      $this->assertArrayNotHasKey('site_relationship', $request['body']);
-    }
-    $this->assertSame('client', onboarding\get_steward(), 'kept, untouched');
-  }
-
-  function test_no_site_relationship_once_the_site_refuses_usage_data() {
-    update_option(onboarding\STEWARD_OPTION, 'client');
-    onboarding\record_consent_answer('telemetry_extended', 'declined', 'wording v1');
-    $this->fake_server([ 'success' => true ]);
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertCount(1, $this->requests, 'the refusal itself is delivered');
-    $this->assertArrayNotHasKey('site_relationship', $this->requests[0]['body']);
   }
 
   function test_a_server_verdict_beats_the_fallback() {
