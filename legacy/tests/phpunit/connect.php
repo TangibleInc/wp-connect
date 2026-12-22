@@ -42,13 +42,6 @@ class Connect_TestCase extends \WP_UnitTestCase {
     wp_set_current_user($this->admin);
   }
 
-  function test_approval_and_exchange_use_the_same_platform() {
-    // Approval happens on app_base(), the code is exchanged on api_base(): one
-    // platform, whatever constant set the API host.
-    $this->assertSame(connect\app_for_api_origin(connect\url_origin(connect\api_base())), connect\app_base());
-    $this->assertSame('https://staging.tangible.one', connect\app_for_api_origin('https://api.staging.tangible.one'));
-  }
-
   function tearDown(): void {
     connect\clear();
     delete_option(connect\SITE_ID_OPTION);
@@ -80,132 +73,6 @@ class Connect_TestCase extends \WP_UnitTestCase {
     $url = connect\start_flow($this->admin, admin_url('admin.php?page=x'), '');
     parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
     return [$url, $q];
-  }
-
-  function test_pkce_challenge_matches_rfc_7636() {
-    $this->assertSame('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
-      connect\pkce_challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'));
-  }
-
-  function test_start_sends_a_top_level_authorize_url_bound_to_this_site_and_user() {
-    [$url, $q] = $this->start();
-    $this->assertStringStartsWith(connect\app_base() . '/connect/authorize?', $url);
-    $this->assertSame(site_url(), $q['site_url']);
-    $this->assertSame('S256', $q['code_challenge_method']);
-    $this->assertSame(wp_parse_url(site_url(), PHP_URL_HOST), wp_parse_url($q['redirect_uri'], PHP_URL_HOST));
-    $this->assertStringStartsWith(site_url('/wp-admin/admin-post.php'), $q['redirect_uri']);
-    // The verifier never leaves the site; only its challenge does.
-    $flow = get_transient(connect\flow_key($this->admin));
-    $this->assertSame(connect\pkce_challenge($flow['verifier']), $q['code_challenge']);
-    $this->assertStringNotContainsString($flow['verifier'], $url);
-  }
-
-  function test_return_refuses_a_wrong_state_and_another_user() {
-    [, $q] = $this->start();
-    $this->assertSame('error', connect\handle_return($this->admin, [ 'state' => 'nope', 'code' => self::CODE ])['status']);
-    $other = self::factory()->user->create([ 'role' => 'administrator' ]);
-    $this->assertSame('error', connect\handle_return($other, [ 'state' => $q['state'], 'code' => self::CODE ])['status']);
-    $this->assertCount(0, $this->requests);
-  }
-
-  function test_a_full_return_exchanges_server_side_stores_the_token_and_confirms() {
-    $this->as_public_site();
-    [, $q] = $this->start();
-    $this->fake_platform([
-      '/api/v1/connect/exchange' => [200, [ 'status' => 'pending', 'token' => self::TOKEN,
-        'account' => [ 'name' => 'Acme', 'owner_email_masked' => 'o***@acme.example' ] ]],
-      '/api/v1/connect/confirm'  => [200, [ 'status' => 'active' ]],
-    ]);
-    $result = connect\handle_return($this->admin, [ 'state' => $q['state'], 'code' => self::CODE ]);
-    $this->assertSame('connected', $result['status']);
-    $this->assertTrue(connect\is_connected());
-    $this->assertTrue(connect\is_verified());
-    $this->assertSame('Acme', connect\get_state()['account_name']);
-
-    [$exchange, $confirm] = $this->requests;
-    $sent = json_decode($exchange['args']['body'], true);
-    $this->assertSame(self::CODE, $sent['code']);
-    $this->assertSame(wp_get_environment_type(), $sent['environment_type']);
-    $this->assertSame($q['redirect_uri'], $sent['redirect_uri']);
-    $this->assertSame(connect\pkce_challenge($sent['code_verifier']), $q['code_challenge']);
-    // Verified TLS, and the token only ever in a header.
-    foreach ($this->requests as $r) {
-      $this->assertNotSame(false, $r['args']['sslverify'] ?? true);
-      $this->assertStringNotContainsString(self::TOKEN, $r['url']);
-    }
-    $this->assertSame(self::TOKEN, $confirm['args']['headers'][connect\HEADER]);
-    // Single use: replaying the redirect does nothing.
-    $this->assertSame('error', connect\handle_return($this->admin, [ 'state' => $q['state'], 'code' => self::CODE ])['status']);
-  }
-
-  function test_an_unverified_site_is_connected_and_a_denial_stores_nothing() {
-    $this->as_public_site();
-    [, $q] = $this->start();
-    $this->fake_platform([
-      '/api/v1/connect/exchange' => [200, [ 'status' => 'unverified', 'token' => self::TOKEN ]],
-      '/api/v1/connect/confirm'  => [200, [ 'status' => 'unverified', 'error' => 'verification_failed', 'reason' => 'unreachable' ]],
-    ]);
-    $this->assertSame('connected', connect\handle_return($this->admin, [ 'state' => $q['state'], 'code' => self::CODE ])['status']);
-    $this->assertTrue(connect\is_connected());
-    $this->assertFalse(connect\is_verified());
-    $this->assertSame(self::TOKEN, connect\get_active_token());
-    $this->assertSame('unreachable', connect\get_state()['verify_error']);
-
-    connect\clear();
-    [, $q2] = $this->start();
-    $this->assertSame('denied', connect\handle_return($this->admin, [ 'state' => $q2['state'], 'error' => 'access_denied' ])['status']);
-    $this->assertSame('', connect\get_token());
-  }
-
-  function test_a_local_site_is_connected_without_ever_asking_to_verify() {
-    add_filter('tangible_connect_is_local_site', '__return_true');
-    [, $q] = $this->start();
-    // An older server's `pending` reads as unverified.
-    $this->fake_platform([ '/api/v1/connect/exchange' => [200, [ 'status' => 'pending', 'token' => self::TOKEN ]] ]);
-    $this->assertSame('connected', connect\handle_return($this->admin, [ 'state' => $q['state'], 'code' => self::CODE ])['status']);
-    $this->assertCount(1, $this->requests, 'no confirm call');
-    $this->assertSame('unverified', connect\get_state()['status']);
-    $this->assertSame(self::TOKEN, connect\get_active_token());
-  }
-
-  function test_connected_means_unverified_or_active_including_a_legacy_pending_state() {
-    foreach ([ 'pending' => [true, false], 'unverified' => [true, false], 'active' => [true, true], 'revoked' => [false, false], '' => [false, false] ] as $status => [$connected, $verified]) {
-      connect\save_state([ 'token' => self::TOKEN, 'status' => $status ]);
-      $this->assertSame([$connected, $verified], [ connect\is_connected(), connect\is_verified() ], "status '$status'");
-      $this->assertSame($connected ? self::TOKEN : '', connect\get_active_token());
-    }
-  }
-
-  function test_local_hosts() {
-    foreach (['localhost', 'shop.local', 'site.test', 'a.localhost', 'box.internal', 'nas.lan', 'pi.home.arpa', 'x.ddev.site',
-      '127.0.0.1', '10.1.2.3', '192.168.0.10', '172.16.0.1', '169.254.1.1', '[::1]', 'fe80::1', 'fd00::1'] as $host) {
-      $this->assertTrue(connect\is_local_host($host), $host);
-    }
-    foreach (['example.com', 'tangible.one', 'local.example.com', 'testsite.com', '8.8.8.8', '2606:4700::1', ''] as $host) {
-      $this->assertFalse(connect\is_local_host($host), $host);
-    }
-  }
-
-  function test_verify_endpoint_answers_only_while_unverified_with_the_hmac_proof() {
-    connect\save_state([ 'token' => self::TOKEN, 'status' => 'pending' ]);
-    $request = new \WP_REST_Request('POST', '/tangible/v1/connect/verify');
-    $request->set_param('challenge', 'ChallengeChallenge42');
-    $this->assertSame(200, connect\rest_verify($request)->get_status(), 'legacy pending');
-    connect\save_state([ 'token' => self::TOKEN, 'status' => 'unverified' ]);
-    $response = connect\rest_verify($request);
-    $this->assertSame(200, $response->get_status());
-    $this->assertSame(hash_hmac('sha256', 'ChallengeChallenge42', hash('sha256', self::TOKEN)), $response->get_data()['proof']);
-    $this->assertStringNotContainsString(self::TOKEN, wp_json_encode($response->get_data()));
-
-    connect\save_state([ 'token' => self::TOKEN, 'status' => 'active' ]);
-    $this->assertSame(404, connect\rest_verify($request)->get_status());
-    $request->set_param('challenge', 'x');
-    $this->assertSame(400, connect\rest_verify($request)->get_status());
-  }
-
-  function test_the_verify_route_is_registered_publicly() {
-    do_action('rest_api_init');
-    $this->assertArrayHasKey('/tangible/v1/connect/verify', rest_get_server()->get_routes());
   }
 
   function test_update_checks_carry_the_header_only_when_connected_keyless_and_to_the_api_host() {
@@ -301,22 +168,6 @@ class Connect_TestCase extends \WP_UnitTestCase {
     delete_option('tangible_onboarding_facts_cache__freeone');
   }
 
-  function test_a_staging_cloud_url_points_connect_at_staging() {
-    $origin = connect\url_origin('https://api.staging.tangible.one/api/edd');
-    $this->assertSame('https://api.staging.tangible.one', $origin);
-    $this->assertSame('https://staging.tangible.one', connect\app_for_api_origin($origin));
-    $this->assertSame('https://dev-site.tangible.one', connect\app_for_api_origin('https://dev-site.tangible.one'));
-    $this->assertSame('', connect\url_origin('not a url'));
-  }
-
-  function test_disconnect_revokes_server_side_then_clears_even_if_that_fails() {
-    connect\save_state([ 'token' => self::TOKEN, 'status' => 'active' ]);
-    $this->fake_platform([]);   // every call fails
-    connect\disconnect();
-    $this->assertSame('', connect\get_token());
-    $this->assertStringEndsWith('/api/v1/connect/disconnect', $this->requests[0]['url']);
-    $this->assertSame(self::TOKEN, $this->requests[0]['args']['headers'][connect\HEADER]);
-  }
 }
 
 /**

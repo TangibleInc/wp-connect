@@ -2,7 +2,7 @@
 
 `tangible/wp-connect` connects a WordPress plugin to [tangible.one](https://tangible.one): the site's account connection, what people agreed to share, and the setup questions about both.
 
-**Status: being ported. There's no release yet.** So far a plugin can register. Next come the connection itself, consent, the setup questions and the Tangible Hub page. The code comes from [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `dc05e91`. What's left of it sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` piece by piece.
+**Status: being ported. There's no release yet.** So far a plugin can register, and the site can connect to tangible.one and disconnect. Next come consent, the setup questions and the Tangible Hub page, so there is no button to connect with yet. The code comes from [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `dc05e91`. What's left of it sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` piece by piece.
 
 ## What a plugin writes
 
@@ -25,6 +25,22 @@ $connect = Connect::register($plugin, [
 
 - **`identity`** is required: how the plugin identifies itself to tangible.one. A free plugin uses the connection shared by the whole site. Paid plugins will use their license key instead, never the site's connection.
 - **`onboarding`** is optional: the questions the plugin's setup may ask, from `connect`, `telemetry` and `marketing`. All of them by default; `false` for none.
+
+## The connection
+
+There is one per site, shared by every free Tangible plugin: connecting from one connects them all, and so does disconnecting. `$connect->isConnected()` says whether there is one, and `$connect->site()` has the rest, including the links that start and end it.
+
+It is also shared with plugins still on `tangible/framework`, because tangible.one allows a site one verified connection. So these names and their formats are the framework's, and can't change here alone:
+
+| Shared | What |
+|---|---|
+| `tangible_connect_site` | Option: the token, its status and the account |
+| `tangible_connect_site_id` | Option: this site's identity for the grant |
+| `tangible/v1/connect/verify` | The REST address tangible.one calls to verify the site |
+| `tangible_connect_connected`, `tangible_connect_cleared` | Actions, after connecting and after the connection is gone |
+| `tangible_connect_is_local_site` | Filter: whether tangible.one can't reach this site, so shouldn't try |
+
+A site can point at another tangible.one in `wp-config.php`: `TANGIBLE_CLOUD_API`, or `TANGIBLE_CLOUD_URL` as the updater does. `TANGIBLE_CONNECT_APP_URL` overrides where the admin approves.
 
 ## Rules this package keeps
 

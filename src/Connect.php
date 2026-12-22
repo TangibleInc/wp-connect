@@ -25,11 +25,15 @@ final class Connect {
     /** @var array<string, self> */
     private static array $registered = [];
 
+    /** One per site, whatever the number of plugins. */
+    private static ?SiteConnection $siteConnection = null;
+
     /** @param list<string> $questions */
     private function __construct(
         public readonly Plugin $plugin,
         public readonly Identity $identity,
         private readonly array $questions,
+        private readonly SiteConnection $site,
     ) {
     }
 
@@ -50,6 +54,8 @@ final class Connect {
      */
     public static function register(Plugin $plugin, array $args): self {
         $slug = $plugin->slug;
+        $site = self::$siteConnection ??= new SiteConnection();
+        $site->wire();
         $known = self::$registered[$slug] ?? null;
         if (null !== $known) {
             if ($known->plugin->file !== $plugin->file) {
@@ -70,7 +76,7 @@ final class Connect {
             self::refuseUnknown($question);
         }
 
-        return self::$registered[$slug] = new self($plugin, $identity, $questions);
+        return self::$registered[$slug] = new self($plugin, $identity, $questions, $site);
     }
 
     /** Whether the plugin's setup may ask this question: 'connect', 'telemetry' or 'marketing'. */
@@ -78,6 +84,16 @@ final class Connect {
         self::refuseUnknown($question);
 
         return \in_array($question, $this->questions, true);
+    }
+
+    /** Whether the site is connected to a tangible.one account. One answer for every free plugin on it. */
+    public function isConnected(): bool {
+        return $this->site->isConnected();
+    }
+
+    /** The connection this plugin shares with the site's other free plugins. */
+    public function site(): SiteConnection {
+        return $this->site;
     }
 
     /** A misspelt question would otherwise go unasked, and nobody would know why. */
