@@ -276,11 +276,12 @@ final class SiteConnection {
      * response's code and decoded body.
      *
      * @param array<string, mixed> $body
+     * @param bool $asSite false leaves the connection out, for what isn't the account's
      *
      * @return array{int, array<string, mixed>}|\WP_Error
      */
-    public function post(string $path, array $body, bool $json = true) {
-        return $this->send($path, $body, $json, $this->token());
+    public function post(string $path, array $body, bool $json = true, bool $asSite = true) {
+        return $this->send($path, $body, $json, $asSite ? $this->token() : '');
     }
 
     // ── WordPress calls these ─────────────────────────────────────────────

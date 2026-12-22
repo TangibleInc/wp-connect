@@ -29,9 +29,20 @@ use Tangible\Foundation\Plugin;
  *
  * An entry with no answer is a question that was reopened with Back after a
  * yes was delivered. It counts as unanswered, and remembers that yes.
+ *
+ * One kind of answer waits elsewhere: a marketing yes with a typed address, the
+ * sign-up. The framework sends whatever is unsent in the shared option as its
+ * own license's account, without the address, which would sign up someone else.
+ * So a sign-up stays in an option of this package's own until it is delivered,
+ * and is then recorded in the shared one as sent.
  */
 final class Answers {
     private const OPTION = 'tangible_consent_outbox';
+
+    /** The waiting sign-up: one entry, as above. */
+    private const SIGN_UP_OPTION = 'tangible_connect_signup';
+
+    private const SIGN_UP = 'marketing';
 
     public function __construct(private readonly SiteConnection $site) {
     }
@@ -48,10 +59,10 @@ final class Answers {
 
     /** Store an answer. $wording is the exact text the person saw. Sending it is send()'s job. */
     public function record(string $wireKey, bool $granted, string $wording, string $email = ''): void {
-        $entries = $this->freshEntries();
+        $entries = $this->freshSharedEntries();
         $holdsYes = $this->platformHoldsYes($entries[$wireKey] ?? null);
         $answer = $granted ? 'granted' : 'declined';
-        $entries[$wireKey] = [
+        $entry = [
             'email' => $email,
             'answer' => $answer,
             'consent_text' => $wording,
@@ -59,19 +70,32 @@ final class Answers {
             'synced' => false,
             'op' => wp_generate_uuid4(),
         ] + ($holdsYes ? ['withdraws' => true] : []);
-        update_option(self::OPTION, $entries, false);
+        // Either way, an earlier answer to the question is replaced in both places.
+        if (self::SIGN_UP === $wireKey && $granted && '' !== $email && !$this->site->isConnected()) {
+            $this->clear($wireKey);
+            update_option(self::SIGN_UP_OPTION, $entry, false);
+        } else {
+            $entries[$wireKey] = $entry;
+            update_option(self::OPTION, $entries, false);
+            if (self::SIGN_UP === $wireKey) {
+                delete_option(self::SIGN_UP_OPTION);
+            }
+        }
         do_action('tangible_consent_recorded', $wireKey, $answer);
     }
 
     /** Reopen a question, for Back. A yes already delivered isn't forgotten: a later no must take it back. */
     public function clear(string $wireKey): void {
-        $entries = $this->freshEntries();
+        $entries = $this->freshSharedEntries();
         if ($this->platformHoldsYes($entries[$wireKey] ?? null)) {
             $entries[$wireKey] = ['withdraws' => true, 'synced' => true];
         } else {
             unset($entries[$wireKey]);
         }
         update_option(self::OPTION, $entries, false);
+        if (self::SIGN_UP === $wireKey) {
+            delete_option(self::SIGN_UP_OPTION);
+        }
     }
 
     /**
@@ -91,14 +115,35 @@ final class Answers {
     }
 
     /**
-     * Deliver what is waiting, in one request, on behalf of a plugin. Does
-     * nothing when nothing is waiting. A failure of any kind leaves the
-     * answers for the next try.
+     * Deliver what is waiting on behalf of a plugin. Does nothing when nothing
+     * is waiting. A failure of any kind leaves the answers for the next try.
+     *
+     * It takes one request, or two when the site connected while a sign-up was
+     * waiting: that one still belongs to the address typed, not to the account.
      */
     public function send(Plugin $plugin): void {
-        $connected = $this->site->isConnected();
+        $signUp = $this->signUp();
+        if (null === $signUp) {
+            // A newer answer replaced it, or there is none. It mustn't come back.
+            delete_option(self::SIGN_UP_OPTION);
+        } elseif ($this->site->isConnected()) {
+            $this->deliver($plugin, [self::SIGN_UP => $signUp], false);
+            $this->deliver($plugin, $this->sharedEntries(), true);
+
+            return;
+        }
+        $this->deliver($plugin, $this->entries(), $this->site->isConnected());
+    }
+
+    /**
+     * Deliver those of these entries that are waiting, in one request.
+     *
+     * @param array<string, mixed> $entries
+     * @param bool $connected as the connected account, or as nobody in particular
+     */
+    private function deliver(Plugin $plugin, array $entries, bool $connected): void {
         $answers = $ops = [];
-        foreach ($this->entries() as $wireKey => $entry) {
+        foreach ($entries as $wireKey => $entry) {
             if (!$this->isWaiting($entry, $connected)) {
                 continue;
             }
@@ -109,7 +154,7 @@ final class Answers {
                 'at' => (int) ($entry['at'] ?? 0) * 1000, // tangible.one counts in milliseconds
             ];
             // Connected, tangible.one uses the account's own verified address.
-            if (!$connected && 'marketing' === $wireKey && !empty($entry['email'])) {
+            if (!$connected && self::SIGN_UP === $wireKey && !empty($entry['email'])) {
                 $answer['email'] = (string) $entry['email'];
             }
             $answers[] = $answer;
@@ -129,7 +174,7 @@ final class Answers {
             // The same answers retried are the same operation, recorded once.
             'source_operation_id' => 'wizard-batch:'.md5(implode('|', $ops)),
             'answers' => (string) wp_json_encode($answers),
-        ], false);
+        ], false, $connected);
         if (is_wp_error($result)) {
             return;
         }
@@ -152,7 +197,13 @@ final class Answers {
      * @param array<string, string> $ops
      */
     private function markSent(array $ops): void {
-        $entries = $this->freshEntries();
+        $entries = $this->freshSharedEntries();
+        $signUp = $this->signUp();
+        $signedUp = null !== $signUp && $this->operation(self::SIGN_UP, $signUp) === ($ops[self::SIGN_UP] ?? null);
+        if ($signedUp) {
+            // Delivered, so it can be shared.
+            $entries[self::SIGN_UP] = $signUp;
+        }
         foreach ($ops as $wireKey => $op) {
             $entry = $entries[$wireKey] ?? null;
             if (\is_array($entry) && $this->operation($wireKey, $entry) === $op) {
@@ -161,6 +212,9 @@ final class Answers {
             }
         }
         update_option(self::OPTION, $entries, false);
+        if ($signedUp) {
+            delete_option(self::SIGN_UP_OPTION);
+        }
     }
 
     /**
@@ -197,22 +251,50 @@ final class Answers {
         return (string) ($entry['op'] ?? $wireKey.':'.($entry['at'] ?? 0));
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Every answer in force: the shared ones, and a waiting sign-up.
+     *
+     * @return array<string, mixed>
+     */
     private function entries(): array {
+        $signUp = $this->signUp();
+
+        return (null !== $signUp ? [self::SIGN_UP => $signUp] : []) + $this->sharedEntries();
+    }
+
+    /**
+     * The waiting sign-up, or null. record() empties the shared entry when it
+     * stores one, so an answer there came later, from a plugin on the
+     * framework, and wins.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function signUp(): ?array {
+        $entry = get_option(self::SIGN_UP_OPTION);
+        if (!\is_array($entry) || null === $this->answerIn($entry)) {
+            return null;
+        }
+
+        return null === $this->answerIn($this->sharedEntries()[self::SIGN_UP] ?? null) ? $entry : null;
+    }
+
+    /** @return array<string, mixed> */
+    private function sharedEntries(): array {
         $entries = get_option(self::OPTION, []);
 
         return \is_array($entries) ? $entries : [];
     }
 
     /**
-     * The entries as they are now, not as this request first read them:
+     * The shared entries as they are now, not as this request first read them:
      * another request may have written since. For reading just before a write.
      *
      * @return array<string, mixed>
      */
-    private function freshEntries(): array {
+    private function freshSharedEntries(): array {
         wp_cache_delete(self::OPTION, 'options');
+        wp_cache_delete(self::SIGN_UP_OPTION, 'options');
 
-        return $this->entries();
+        return $this->sharedEntries();
     }
 }

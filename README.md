@@ -63,6 +63,8 @@ Usage data itself isn't collected or sent by this package, only the answer about
 
 Answers are shared with `tangible/framework` too, so a no given to a plugin on either stops both: the option `tangible_consent_outbox`, and the action `tangible_consent_recorded` after each answer.
 
+One answer isn't shared until it has been sent: a sign-up with a typed address. The framework would send it as its own license's account, without the address. It waits in `tangible_connect_signup`, and is sent for the typed address even if the site connects meanwhile.
+
 ## In a plugin's setup
 
 When the plugin also uses [`tangible/wp-onboarder`](https://github.com/TangibleInc/wp-onboarder), its setup gets these by itself. Registering in either order works.
