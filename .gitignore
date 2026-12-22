@@ -1,0 +1,9 @@
+/vendor/
+/node_modules/
+.phpunit.result.cache
+/test-results/
+/playwright-report/
+/tests/fixtures/*/vendor/
+/tests/fixtures/*/jetpack_vendor/
+/tests/fixtures/*/composer.lock
+/.php-cs-fixer.cache
