@@ -172,17 +172,6 @@ const NOTICE_COPY = [
   'disconnected' => 'This site is no longer connected.',
 ];
 
-/**
- * The one plain line a connected-but-unverified site adds under
- * "Connected as …", in the wizard and the Hub alike; '' once verified.
- */
-function unverified_note() {
-  if (!is_connected() || is_verified()) return '';
-  return is_local_site()
-    ? __('This is a local site, so it\'s linked to your account without the online check.', 'tangible-framework')
-    : __('We\'ll finish linking this site once it\'s online.', 'tangible-framework');
-}
-
 /** The Hub's "Why?": the technical reason, never shown in the wizard. */
 function unverified_reason() {
   $host = strtolower((string) wp_parse_url(site_address(), PHP_URL_HOST));

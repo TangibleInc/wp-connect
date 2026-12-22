@@ -1,0 +1,17 @@
+{
+  "name": "wp-connect-dev",
+  "private": true,
+  "description": "Development tooling for tangible/wp-connect: the demo sites and browser tests. Not published.",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "fixture": "cd tests/fixtures/connect-demo && rm -rf vendor jetpack_vendor composer.lock && composer update --no-dev --no-interaction --no-progress",
+    "dev": "npm run fixture && npm run site",
+    "site": "wp-playground-cli server --php=8.2 --port=9410 --login --blueprint=tests/blueprint.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php",
+    "site:without": "wp-playground-cli server --php=8.2 --port=9411 --login --blueprint=tests/blueprint-without.json --mount=./tests/fixtures/connect-demo:/wordpress/wp-content/plugins/connect-demo --mount=./src:/wordpress/wp-content/plugins/connect-demo/jetpack_vendor/tangible/wp-connect/src --mount=./tests/fixtures/mu-plugins/fake-tangible-one.php:/wordpress/wp-content/mu-plugins/fake-tangible-one.php",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@wp-playground/cli": "^3.0.0"
+  }
+}

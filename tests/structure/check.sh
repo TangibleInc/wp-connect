@@ -36,7 +36,7 @@ hits=$(grep -rnE "\b(__|_e|_x|_n|_nx|_ex|esc_html__|esc_html_e|esc_html_x|esc_at
 # 7. PHP syntax.
 while IFS= read -r f; do
   php -l "$f" >/dev/null 2>&1 || report "syntax error" "$f"
-done < <(find src tests/phpunit -name '*.php')
+done < <(find src tests/phpunit tests/fixtures -name '*.php' -not -path '*/vendor/*' -not -path '*/jetpack_vendor/*')
 
 [ $fail -eq 0 ] && echo "Structure checks passed."
 exit $fail

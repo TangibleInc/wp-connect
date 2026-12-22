@@ -34,14 +34,23 @@ final class Connect {
     /** One per site too: an answer covers every plugin on it. */
     private static ?Answers $siteAnswers = null;
 
-    /** @param list<string> $questions */
+    private readonly OnboardingSteps $steps;
+
+    /**
+     * @param list<string> $questions
+     * @param array<string, mixed> $args
+     */
     private function __construct(
         public readonly Plugin $plugin,
         public readonly Identity $identity,
         private readonly array $questions,
         private readonly SiteConnection $site,
         private readonly Answers $answers,
+        array $args,
     ) {
+        $text = static fn (string $key): string => \is_string($args[$key] ?? null) ? trim($args[$key]) : '';
+        $shortTitle = $text('short_title');
+        $this->steps = new OnboardingSteps($this, '' !== $shortTitle ? $shortTitle : $plugin->title, $text('release_notes_title'));
     }
 
     /**
@@ -49,15 +58,21 @@ final class Connect {
      *
      * $args:
      *
-     *   identity    required: how the plugin identifies itself. See Identity
-     *   onboarding  the questions its setup may ask: any of 'connect',
-     *               'telemetry' and 'marketing', or false for none.
-     *               Default: all of them
+     *   identity             required: how the plugin identifies itself. See
+     *                        Identity
+     *   onboarding           the questions its setup may ask: any of
+     *                        'connect', 'telemetry' and 'marketing', or false
+     *                        for none. Default: all of them
+     *   short_title          the plugin's name in a sentence. Default: its
+     *                        title
+     *   release_notes_title  the question 'marketing' asks, already
+     *                        translated. Default: "Get release notes from the
+     *                        makers of …"
      *
      * The same plugin registering again gets the Connect it already has. A
      * different plugin (another file) under a slug already taken is refused.
      *
-     * @param array{identity?: Identity, onboarding?: list<string>|false} $args
+     * @param array{identity?: Identity, onboarding?: list<string>|false, short_title?: string, release_notes_title?: string} $args
      */
     public static function register(Plugin $plugin, array $args): self {
         $slug = $plugin->slug;
@@ -86,7 +101,7 @@ final class Connect {
             self::refuseUnknown($question);
         }
 
-        $connect = self::$registered[$slug] = new self($plugin, $identity, $questions, $site, $answers);
+        $connect = self::$registered[$slug] = new self($plugin, $identity, $questions, $site, $answers, $args);
         $connect->wire();
 
         return $connect;
@@ -152,6 +167,7 @@ final class Connect {
     }
 
     private function wire(): void {
+        $this->steps->hook();
         if (false === has_action('admin_init', [$this, 'retryOnSetup'])) {
             add_action('admin_init', [$this, 'retryOnSetup']);
         }

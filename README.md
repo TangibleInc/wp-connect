@@ -2,7 +2,7 @@
 
 `tangible/wp-connect` connects a WordPress plugin to [tangible.one](https://tangible.one): the site's account connection, what people agreed to share, and the setup questions about both.
 
-**Status: being ported. There's no release yet.** So far a plugin can register, the site can connect to tangible.one and disconnect, and answers about usage data and marketing are kept and delivered. Next come the setup questions and the Tangible Hub page, so there is nothing to click yet. The code comes from [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `dc05e91`. What's left of it sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` piece by piece.
+**Status: being ported. There's no release yet.** So far a plugin can register, the site can connect to tangible.one and disconnect, answers about usage data and marketing are kept and delivered, and a plugin's setup asks for both. Next comes the Tangible Hub page, where people can change their mind later. The code comes from [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `dc05e91`. What's left of it sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` piece by piece.
 
 ## What a plugin writes
 
@@ -25,6 +25,8 @@ $connect = Connect::register($plugin, [
 
 - **`identity`** is required: how the plugin identifies itself to tangible.one. A free plugin uses the connection shared by the whole site. Paid plugins will use their license key instead, never the site's connection.
 - **`onboarding`** is optional: the questions the plugin's setup may ask, from `connect`, `telemetry` and `marketing`. All of them by default; `false` for none.
+- **`short_title`** is optional: the plugin's name in a sentence. The title otherwise.
+- **`release_notes_title`** is optional: how the marketing question is worded.
 
 ## The connection
 
@@ -61,6 +63,20 @@ Usage data itself isn't collected or sent by this package, only the answer about
 
 Answers are shared with `tangible/framework` too, so a no given to a plugin on either stops both: the option `tangible_consent_outbox`, and the action `tangible_consent_recorded` after each answer.
 
+## In a plugin's setup
+
+When the plugin also uses [`tangible/wp-onboarder`](https://github.com/TangibleInc/wp-onboarder), its setup gets these by itself. Registering in either order works.
+
+| Question | Where | Asked when |
+|---|---|---|
+| `connect` | A card on Welcome, for a plugin that has a Welcome | Always; shows the account once connected |
+| `telemetry` | A "Usage data" step | The site isn't connected and hasn't answered |
+| `marketing` | A release notes band on Done | Nobody has answered, here or on the account |
+
+A connected site isn't asked about usage data: its account accepted tangible.one's Terms.
+
+The usage data step lists what would be sent, with this site's values. A plugin adds its own content to the list with the `tangible_connect_content_counts` filter, or changes whole rows with `tangible_connect_usage_rows`; `tangible_connect_host` names a hosting provider it doesn't recognise. See [`UsageData`](src/UsageData.php).
+
 ## Rules this package keeps
 
 - Nothing is sent to tangible.one before someone chooses to.
@@ -73,7 +89,7 @@ CI checks the ones it can: see [`tests/structure/check.sh`](tests/structure/chec
 
 ## Development
 
-Needs PHP 8.2+, Composer and a MySQL or MariaDB server.
+Needs PHP 8.2+, Composer, Node 24 and, for PHPUnit, a MySQL or MariaDB server.
 
 ```sh
 composer install
@@ -85,6 +101,11 @@ WP_TESTS_DB_HOST=127.0.0.1 WP_TESTS_DB_USER=root WP_TESTS_DB_PASSWORD= composer 
 composer check      # structural rules for what ships
 composer cs-check   # code style; composer cs-fix to apply
 composer phan       # static analysis
+
+npm install
+npm run dev         # a demo site on http://127.0.0.1:9410, logged in; src/ is live
+npm run fixture     # rebuild the demo plugin, once and after changing composer.json
+npm run test:e2e    # browser tests; screenshots go to test-results/screens/
 ```
 
 | Path | What |
@@ -93,6 +114,8 @@ composer phan       # static analysis
 | `legacy/` | Framework code still to be ported, with its tests. Doesn't ship |
 | `tests/phpunit/` | Integration tests |
 | `tests/structure/` | Checks on what ships |
+| `tests/e2e/`, `tests/e2e-without/` | Browser tests, on a demo plugin with and without Connect |
+| `tests/fixtures/` | The demo plugin, and a stand-in for tangible.one: the demo sites never contact the real one |
 
 ## License
 

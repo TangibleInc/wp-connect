@@ -1,0 +1,42 @@
+{
+  "name": "tangible/connect-demo",
+  "description": "Test fixture: a plugin that bundles wp-connect, wp-onboarder and wp-foundation the way a real consumer does.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../../..",
+      "options": {
+        "symlink": false
+      }
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/TangibleInc/wp-foundation"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/TangibleInc/wp-onboarder"
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "automattic/jetpack-autoloader": "^6.0",
+    "automattic/jetpack-composer-plugin": "^5.0",
+    "tangible/wp-connect": "@dev",
+    "tangible/wp-foundation": "dev-main",
+    "tangible/wp-onboarder": "dev-main",
+    "tangible/wp-package-translations": "^0.1"
+  },
+  "extra": {
+    "wp-plugin-slug": "connect-demo"
+  },
+  "config": {
+    "allow-plugins": {
+      "automattic/jetpack-autoloader": true,
+      "automattic/jetpack-composer-plugin": true
+    },
+    "sort-packages": true
+  }
+}

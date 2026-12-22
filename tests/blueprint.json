@@ -1,0 +1,10 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/admin.php?page=connect-demo-setup",
+  "steps": [
+    {
+      "step": "activatePlugin",
+      "pluginPath": "connect-demo/connect-demo.php"
+    }
+  ]
+}

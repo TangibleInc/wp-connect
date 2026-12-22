@@ -1,0 +1,16 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/admin.php?page=connect-demo-setup",
+  "steps": [
+    {
+      "step": "defineWpConfigConsts",
+      "consts": {
+        "CONNECT_DEMO_WITHOUT_CONNECT": true
+      }
+    },
+    {
+      "step": "activatePlugin",
+      "pluginPath": "connect-demo/connect-demo.php"
+    }
+  ]
+}
