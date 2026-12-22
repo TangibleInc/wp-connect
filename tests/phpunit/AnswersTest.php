@@ -209,6 +209,119 @@ class AnswersTest extends WP_UnitTestCase {
     $this->assertFalse( $this->outbox( 'telemetry_extended' )['synced'] );
   }
 
+  // ── a typed address ──────────────────────────────────────────────────────
+
+  private function sign_up( string $email = 'someone@example.com' ): void {
+    $this->connect->record( 'marketing', granted: true, wording: 'x', email: $email );
+  }
+
+  function test_an_undelivered_sign_up_is_kept_from_the_framework() {
+    $this->offline();
+    $this->sign_up();
+    $this->assertNull( $this->outbox( 'marketing' ), 'the framework sends whatever is unsent in there, under its own license' );
+    $this->assertTrue( $this->connect->isAnswered( 'marketing' ), 'and nobody is asked twice' );
+  }
+
+  function test_a_delivered_sign_up_is_shared_as_sent() {
+    $this->offline();
+    $this->sign_up();
+    $this->platform();
+    $this->requests = [];
+    $this->connect->sendPending();
+    $this->assertSame( 'someone@example.com', $this->sent()['answers'][0]['email'] );
+    $entry = $this->outbox( 'marketing' );
+    $this->assertSame( [ 'granted', true ], [ $entry['answer'], $entry['synced'] ] );
+    $this->assertFalse( get_option( 'tangible_connect_signup' ) );
+    $this->connect->sendPending();
+    $this->assertCount( 1, $this->requests );
+  }
+
+  function test_a_sign_up_waiting_when_the_site_connects_is_still_the_typed_address() {
+    $this->offline();
+    $this->sign_up();
+    $this->telemetry( true );
+    $this->as_connected();
+    $this->platform();
+    $this->requests = [];
+    $this->connect->sendPending();
+    $this->assertCount( 2, $this->requests );
+    $by_key = [];
+    foreach ( [ 0, 1 ] as $i ) {
+      $this->assertCount( 1, $this->sent( $i )['answers'] );
+      $by_key[ $this->sent( $i )['answers'][0]['key'] ] = $i;
+    }
+    $this->assertSame( 'someone@example.com', $this->sent( $by_key['marketing'] )['answers'][0]['email'] );
+    $this->assertSame( home_url(), $this->sent( $by_key['marketing'] )['url'] );
+    $this->assertArrayNotHasKey( 'X-Tangible-Site-Token', $this->requests[ $by_key['marketing'] ]['args']['headers'] );
+    $this->assertSame( self::TOKEN, $this->requests[ $by_key['telemetry_extended'] ]['args']['headers']['X-Tangible-Site-Token'] );
+    $this->assertTrue( $this->outbox( 'marketing' )['synced'] );
+    $this->assertTrue( $this->outbox( 'telemetry_extended' )['synced'] );
+  }
+
+  function test_a_later_answer_replaces_a_waiting_sign_up() {
+    $this->offline();
+    $this->sign_up();
+    $this->connect->record( 'marketing', granted: false, wording: 'x' );
+    $this->platform();
+    $this->requests = [];
+    $this->connect->sendPending();
+    $this->assertCount( 0, $this->requests );
+    $this->assertSame( 'declined', $this->connect->answers()->answer( 'marketing' ) );
+  }
+
+  function test_a_later_answer_on_the_framework_replaces_a_waiting_sign_up() {
+    $this->offline();
+    $this->sign_up();
+    update_option( 'tangible_consent_outbox', [ 'marketing' => [ 'email' => '', 'answer' => 'declined',
+      'consent_text' => 'x', 'at' => time(), 'synced' => true, 'op' => 'op-1' ] ], false );
+    $this->assertSame( 'declined', $this->connect->answers()->answer( 'marketing' ) );
+    $this->platform();
+    $this->requests = [];
+    $this->connect->sendPending();
+    $this->assertCount( 0, $this->requests );
+    delete_option( 'tangible_consent_outbox' );
+    $this->connect->sendPending();
+    $this->assertCount( 0, $this->requests, 'and it does not come back' );
+  }
+
+  function test_a_sign_up_replaces_an_unsent_no() {
+    $this->offline();
+    $this->connect->record( 'marketing', granted: false, wording: 'x' );
+    $this->sign_up();
+    $this->assertNull( $this->outbox( 'marketing' ) );
+    $this->assertSame( 'granted', $this->connect->answers()->answer( 'marketing' ) );
+  }
+
+  function test_going_back_drops_a_waiting_sign_up() {
+    $this->offline();
+    $this->sign_up();
+    $this->connect->answers()->clear( 'marketing' );
+    $this->assertFalse( $this->connect->isAnswered( 'marketing' ) );
+    $this->assertFalse( get_option( 'tangible_connect_signup' ) );
+  }
+
+  function test_a_no_after_a_second_waiting_sign_up_still_takes_back_the_first() {
+    $this->platform();
+    $this->sign_up();
+    $this->offline();
+    $this->sign_up( 'other@example.com' );
+    $this->platform();
+    $this->requests = [];
+    $this->connect->record( 'marketing', granted: false, wording: 'x' );
+    $this->assertCount( 1, $this->requests );
+    $this->assertSame( 'declined', $this->sent()['answers'][0]['answer'] );
+  }
+
+  function test_a_damaged_sign_up_reads_as_none() {
+    $this->platform();
+    foreach ( [ 'x', 5, [], [ 'answer' => [ 'granted' ] ] ] as $damaged ) {
+      update_option( 'tangible_connect_signup', $damaged, false );
+      $this->assertFalse( $this->connect->isAnswered( 'marketing' ), wp_json_encode( $damaged ) );
+      $this->connect->sendPending();
+    }
+    $this->assertCount( 0, $this->requests );
+  }
+
   // ── no ───────────────────────────────────────────────────────────────────
 
   function test_a_no_applies_at_once_when_offline() {

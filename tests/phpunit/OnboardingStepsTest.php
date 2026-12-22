@@ -90,6 +90,11 @@ class OnboardingStepsTest extends WP_UnitTestCase {
     return get_option( 'tangible_consent_outbox', [] )[ $key ] ?? null;
   }
 
+  /** An address typed while tangible.one can't be reached, as in these tests, waits apart. */
+  private function waiting_sign_up(): array {
+    return get_option( 'tangible_connect_signup' );
+  }
+
   private function text( string $html ): string {
     return trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES ) ) );
   }
@@ -213,7 +218,7 @@ class OnboardingStepsTest extends WP_UnitTestCase {
     $this->assertFalse( $this->connect->isAnswered( 'marketing' ) );
 
     $this->assertTrue( $this->submit_done( [ 'marketing_email' => "o'neil@example.com" ] ) );
-    $entry = $this->stored( 'marketing' );
+    $entry = $this->waiting_sign_up();
     $this->assertSame( [ 'granted', "o'neil@example.com" ], [ $entry['answer'], $entry['email'] ] );
     $this->assertSame( 'Get release notes from the makers of Steps. Recorded when Finish Setup is pressed with this box shown. (plugin wizard opt-in v3, Done band)', $entry['consent_text'] );
   }
@@ -240,7 +245,7 @@ class OnboardingStepsTest extends WP_UnitTestCase {
     $this->assertStringContainsString( 'Hear about new styles', $this->band( $plugin ) );
     $_POST = [ 'marketing_email' => 'a@example.com' ];
     apply_filters( 'tangible_onboarder_done_submit', true, $plugin );
-    $this->assertStringStartsWith( 'Hear about new styles. Recorded when', $this->stored( 'marketing' )['consent_text'] );
+    $this->assertStringStartsWith( 'Hear about new styles. Recorded when', $this->waiting_sign_up()['consent_text'] );
   }
 
   // ── only where it belongs ────────────────────────────────────────────────
