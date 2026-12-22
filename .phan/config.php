@@ -18,6 +18,8 @@ return make_phan_config(
             'vendor/',
         ),
         'exclude_file_regex' => array(
+            // Parsed already, by path, as the builder's stubs; twice makes every class ambiguous.
+            'vendor/php-stubs/',
             // WordPress itself and its test suite are installed for PHPUnit; the stubs cover them.
             'vendor/roots/',
             'vendor/wp-phpunit/',
