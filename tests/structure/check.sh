@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Structural rules for everything that ships (src/). Run with `composer check`.
-# legacy/ is the unported framework code: it isn't shipped and isn't checked.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 fail=0

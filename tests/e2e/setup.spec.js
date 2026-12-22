@@ -15,7 +15,7 @@ test.beforeEach( async ( { page } ) => {
 // Steps cross-fade into each other; a screenshot waits for that to end.
 const shot = async ( page, name ) => {
 	await page.evaluate( () => Promise.allSettled( document.getAnimations().map( ( animation ) => animation.finished ) ) );
-	await page.screenshot( { path: `test-results/screens/${ name }.png`, fullPage: true } );
+	await page.screenshot( { path: `test-results/screens/${ name }.png` } );
 };
 
 const rail = ( page ) => page.getByRole( 'navigation', { name: 'Setup progress' } ).getByRole( 'listitem' );

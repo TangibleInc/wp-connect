@@ -73,7 +73,7 @@ add_action(
 				wp_send_json( get_option( 'fake_tangible_one_requests', array() ) );
 				// No break: wp_send_json() exits.
 			case 'reset':
-				foreach ( array( 'fake_tangible_one_requests', 'tangible_connect_site', 'tangible_connect_account_answers', 'tangible_consent_outbox', 'tangible_onboarder_state__connect-demo' ) as $option ) {
+				foreach ( array( 'fake_tangible_one_requests', 'tangible_connect_site', 'tangible_connect_account_answers', 'tangible_consent_outbox', 'tangible_onboarder_state__connect-demo', 'tangible_onboarding_state__framework-demo', 'tangible_onboarding_facts_cache__framework-demo' ) as $option ) {
 					delete_option( $option );
 				}
 				wp_send_json( array() );

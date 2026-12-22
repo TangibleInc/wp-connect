@@ -2,7 +2,7 @@
 
 `tangible/wp-connect` connects a WordPress plugin to [tangible.one](https://tangible.one): the site's account connection, what people agreed to share, and the setup questions about both.
 
-**Status: being ported. There's no release yet.** So far a plugin can register, the site can connect to tangible.one and disconnect, answers about usage data and marketing are kept and delivered, and a plugin's setup asks for both. Next comes the Tangible Hub page, where people can change their mind later. The code comes from [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `dc05e91`. What's left of it sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` piece by piece.
+**Status: there's no release yet.** It does what a free plugin needs: connecting and disconnecting, keeping and delivering answers, the questions in a plugin's setup, and the Tangible Hub page to change them on. License keys and updates aren't part of it. The code was ported from [`tangible/framework`](https://github.com/TangibleInc/framework), with its history up to framework `main` `dc05e91`.
 
 ## What a plugin writes
 
@@ -77,6 +77,12 @@ A connected site isn't asked about usage data: its account accepted tangible.one
 
 The usage data step lists what would be sent, with this site's values. A plugin adds its own content to the list with the `tangible_connect_content_counts` filter, or changes whole rows with `tangible_connect_usage_rows`; `tangible_connect_host` names a hosting provider it doesn't recognise. See [`UsageData`](src/UsageData.php).
 
+## Tangible Hub
+
+Settings → Tangible Hub lists the site's Tangible plugins, connects or disconnects the site, and turns usage data on or off. Every plugin that registers is on it, and it needs no onboarder. Leaving a plugin's setup leads there, unless the plugin gives the onboarder an `exit_url`.
+
+The framework has a Hub too, at the same address. While that one is showing, this one isn't, so there is only ever one. It reads the same connection and answers, but doesn't list plugins registered here.
+
 ## Rules this package keeps
 
 - Nothing is sent to tangible.one before someone chooses to.
@@ -105,17 +111,20 @@ composer phan       # static analysis
 npm install
 npm run dev         # a demo site on http://127.0.0.1:9410, logged in; src/ is live
 npm run fixture     # rebuild the demo plugin, once and after changing composer.json
+npm run fixture:framework   # fetch the framework for the plugin that runs beside it, once
+npm run build:css   # after changing anything in styles/; the built assets/hub.css is committed
 npm run test:e2e    # browser tests; screenshots go to test-results/screens/
 ```
 
 | Path | What |
 |---|---|
-| `src/` | The package: PSR-4 `Tangible\Connect\`. Ships |
-| `legacy/` | Framework code still to be ported, with its tests. Doesn't ship |
+| `src/`, `assets/` | The package: PSR-4 `Tangible\Connect\`, and the Hub's built stylesheet. Ship |
+| `styles/` | The stylesheet's source, built on `@tangible/ui`. Doesn't ship |
 | `tests/phpunit/` | Integration tests |
 | `tests/structure/` | Checks on what ships |
 | `tests/e2e/`, `tests/e2e-without/` | Browser tests, on a demo plugin with and without Connect |
-| `tests/fixtures/` | The demo plugin, and a stand-in for tangible.one: the demo sites never contact the real one |
+| `tests/e2e-beside/` | Browser tests beside a plugin still on `tangible/framework`, loading first and last |
+| `tests/fixtures/` | The demo plugins, and a stand-in for tangible.one: the demo sites never contact the real one |
 
 ## License
 

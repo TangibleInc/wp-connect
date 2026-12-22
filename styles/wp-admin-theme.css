@@ -1,0 +1,40 @@
+/*
+ * The WordPress admin theme for @tangible/ui, as the framework's Hub had it: its
+ * tokens mapped to wp-admin's own. Only what the Hub's components read.
+ */
+.wp-admin .tui-interface {
+  --tui-theme-primary-subtlest: #c5d9ed;
+  --tui-theme-primary-subtler: #9ec2e6;
+  --tui-theme-primary-subtle: #9abfe1;
+  --tui-theme-primary-base: var(--wp-admin-theme-color, #135e96);
+  --tui-theme-primary-strong: var(--wp-admin-theme-color-darker-10, var(--wp-components-color-accent-darker-10, #006ba1));
+  --tui-theme-primary-stronger: var(--wp-admin-theme-color-darker-20, var(--wp-components-color-accent-darker-20, #043959));
+  --tui-theme-primary-strongest: #01263a;
+  --tui-color-bg-surface: #ffffff;
+  --tui-color-bg: #f0f0f0;
+  --tui-color-bg-elevated: #ffffff;
+  --tui-color-fg: #1d2327;
+  --tui-color-fg-muted: #949494;
+  --tui-color-border: #c3c4c7;
+  --tui-color-divider: #e0e0e0;
+  --tui-focus-ring-color: var(--wp-admin-theme-color, #135e96);
+  --tui-focus-ring-offset: 1px;
+  --tui-focus-ring-width: 1.5px;
+  --tui-typography-size: inherit;
+  --tui-typography-weight-bold: 600;
+  --tui-control-height-sm: 24px;
+  --tui-control-height-md: 32px;
+  --tui-control-height-lg: 40px;
+  --tui-control-font-size-sm: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-control-font-size-md: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-control-font-size-lg: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-button-font-size-xs: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-button-font-size-sm: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-button-font-size: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-button-font-size-lg: calc(13 * var(--tui-fontSize-multiplier, calc(1rem / 16)));
+  --tui-button-font-weight: 499;
+  --tui-button-radius: 2px;
+  --tui-chip-radius: 8px;
+  --tui-card-radius: 4px;
+  --tui-notice-radius: 0;
+}

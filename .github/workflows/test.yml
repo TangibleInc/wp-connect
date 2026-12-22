@@ -126,10 +126,10 @@ jobs:
           cd tests/fixtures/connect-demo/jetpack_vendor/tangible/wp-connect
           found=$(ls -A | sort | tr '\n' ' ')
           echo "Shipped: $found"
-          for banned in tests legacy vendor node_modules .github package.json; do
+          for banned in tests vendor node_modules .github styles package.json; do
             if [ -e "$banned" ]; then echo "::error::$banned must not ship (.gitattributes export-ignore)"; exit 1; fi
           done
-          test -d src && test -f composer.json && test -f LICENSE
+          test -d src && test -f assets/hub.css && test -f composer.json && test -f LICENSE
       - name: The foundation package arrives beside it, with only what ships
         run: |
           cd tests/fixtures/connect-demo/jetpack_vendor/tangible/wp-foundation
@@ -163,10 +163,10 @@ jobs:
             WordPress.WP.I18n.TextDomainMismatch
 
   e2e:
-    name: Browser (Playground demo site)
+    name: Browser (Playground demo sites)
     needs: fixture
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -178,6 +178,9 @@ jobs:
         with:
           name: connect-demo
           path: tests/fixtures/connect-demo
+      - name: The committed stylesheet is what its source builds
+        run: npm run check:css
+      - run: npm run fixture:framework
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

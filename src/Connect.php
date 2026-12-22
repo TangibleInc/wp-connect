@@ -34,6 +34,9 @@ final class Connect {
     /** One per site too: an answer covers every plugin on it. */
     private static ?Answers $siteAnswers = null;
 
+    /** And one page to change them on. */
+    private static ?Hub $siteHub = null;
+
     private readonly OnboardingSteps $steps;
 
     /**
@@ -46,6 +49,7 @@ final class Connect {
         private readonly array $questions,
         private readonly SiteConnection $site,
         private readonly Answers $answers,
+        private readonly Hub $hub,
         array $args,
     ) {
         $text = static fn (string $key): string => \is_string($args[$key] ?? null) ? trim($args[$key]) : '';
@@ -79,6 +83,7 @@ final class Connect {
         $site = self::$siteConnection ??= new SiteConnection();
         $site->wire();
         $answers = self::$siteAnswers ??= new Answers($site);
+        $hub = self::$siteHub ??= new Hub($site, $answers);
         $known = self::$registered[$slug] ?? null;
         if (null !== $known) {
             if ($known->plugin->file !== $plugin->file) {
@@ -101,7 +106,7 @@ final class Connect {
             self::refuseUnknown($question);
         }
 
-        $connect = self::$registered[$slug] = new self($plugin, $identity, $questions, $site, $answers, $args);
+        $connect = self::$registered[$slug] = new self($plugin, $identity, $questions, $site, $answers, $hub, $args);
         $connect->wire();
 
         return $connect;
@@ -168,6 +173,7 @@ final class Connect {
 
     private function wire(): void {
         $this->steps->hook();
+        $this->hub->add($this);
         if (false === has_action('admin_init', [$this, 'retryOnSetup'])) {
             add_action('admin_init', [$this, 'retryOnSetup']);
         }
