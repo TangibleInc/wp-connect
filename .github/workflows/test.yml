@@ -104,3 +104,85 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: composer install --no-interaction --no-progress
       - run: composer phan
+
+  fixture:
+    name: Build the demo plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run fixture
+      - name: The package arrives in jetpack_vendor/ with only what ships
+        run: |
+          cd tests/fixtures/connect-demo/jetpack_vendor/tangible/wp-connect
+          found=$(ls -A | sort | tr '\n' ' ')
+          echo "Shipped: $found"
+          for banned in tests legacy vendor node_modules .github package.json; do
+            if [ -e "$banned" ]; then echo "::error::$banned must not ship (.gitattributes export-ignore)"; exit 1; fi
+          done
+          test -d src && test -f composer.json && test -f LICENSE
+      - name: The foundation package arrives beside it, with only what ships
+        run: |
+          cd tests/fixtures/connect-demo/jetpack_vendor/tangible/wp-foundation
+          test -f src/Plugin.php
+          if [ -e tests ]; then echo "::error::wp-foundation came as a source clone, not its dist archive"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-demo
+          path: tests/fixtures/connect-demo
+          include-hidden-files: true
+          retention-days: 3
+
+  plugin-check:
+    name: Plugin Check (demo plugin, packages included)
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: connect-demo
+          path: ${{ runner.temp }}/plugin-check/connect-demo
+      - uses: WordPress/plugin-check-action@v1.1.9
+        with:
+          build-dir: ${{ runner.temp }}/plugin-check/connect-demo
+          # A bundled package keeps its own text domain, and the plugin's language pack
+          # translates it (tangible/wp-package-translations). Plugin Check reports every such
+          # string as a mismatch; that one code is expected, and it is the only one ignored.
+          # The structure checks hold the package to its single literal domain.
+          ignore-codes: |
+            WordPress.WP.I18n.TextDomainMismatch
+
+  e2e:
+    name: Browser (Playground demo site)
+    needs: fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: connect-demo
+          path: tests/fixtures/connect-demo
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-and-traces
+          path: test-results
+          retention-days: 7

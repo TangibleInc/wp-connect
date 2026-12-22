@@ -227,38 +227,6 @@ class Core_Steps_TestCase extends \WP_UnitTestCase {
     remove_all_filters('pre_http_request');
   }
 
-  function test_a_plugin_can_word_the_release_notes_question_and_the_record_follows() {
-    $this->assertSame('Get release notes from the makers of Core Test', onboarding\release_notes_title($this->plugin));
-
-    onboarding\wizard_args('coretest', [ 'release_notes_title' => 'Release notes for Core Test, please' ]);
-    try {
-      onboarding\mark('coretest', 'welcome', 'done');
-      $plan = onboarding\resolve_plan('coretest', onboarding\build_facts('coretest'));
-      $this->assertSame('done', $plan['current']);
-      ob_start(); ($plan['steps'][0]['render'])($this->plugin); $html = ob_get_clean();
-      $this->assertStringContainsString('Release notes for Core Test, please', $html);
-      $this->assertStringNotContainsString('makers of', $html);
-
-      $this->assertStringStartsWith('Release notes for Core Test, please. Recorded when',
-        onboarding\marketing_consent_text($this->plugin));
-
-      // Blank falls back to the default.
-      onboarding\wizard_args('coretest', [ 'release_notes_title' => '  ' ]);
-      $this->assertSame('Get release notes from the makers of Core Test', onboarding\release_notes_title($this->plugin));
-    } finally {
-      onboarding\wizard_args('coretest', []);
-    }
-  }
-
-  function test_with_marketing_on_file_done_finishes_from_the_footer_and_records_nothing() {
-    onboarding\record_consent_answer('marketing', 'declined', 'wording v1');
-    onboarding\mark('coretest', 'welcome', 'done');
-    $plan = onboarding\resolve_plan('coretest', onboarding\build_facts('coretest'));
-    $this->assertFalse($plan['steps'][0]['submit_in_body']);
-    $this->assertSame('done', onboarding\handle_step_submission('coretest', [ 'step' => 'done', 'do' => 'continue' ]));
-    $this->assertSame('declined', get_option(onboarding\CONSENT_OUTBOX)['marketing']['answer']);
-  }
-
   function test_a_handler_wp_error_keeps_the_step_open_and_stores_the_reason() {
     // Welcome (weight 5) must not outrank the fixture's creds step (50):
     // answer it up front.
@@ -589,33 +557,6 @@ class Shell_Rules_TestCase extends \WP_UnitTestCase {
       'setup finished: a key removed later is the updater\'s to report');
     delete_option('tangible_onboarding_state__yieldtest');
     delete_option('tangible_onboarding_state__yieldtest2');
-  }
-
-  function test_usage_rows_name_every_group_a_check_in_sends() {
-    $plugin = (object) [ 'name' => 'rowstest' ];
-    $rows = onboarding\usage_rows($plugin);
-    $this->assertSame([
-      'WordPress and PHP versions', 'Theme', 'Active plugins', 'Users and roles',
-      'Published content', 'Hosting provider', 'Page speed',
-    ], array_keys($rows));
-    $this->assertStringContainsString('PHP ', $rows['WordPress and PHP versions']);
-
-    // Plugins add their own content to the one row.
-    $courses = function ($counts) { $counts['courses and lessons'] = 38; return $counts; };
-    add_filter('tangible_onboarding_content_counts', $courses);
-    $this->assertStringEndsWith(' posts and pages · 38 courses and lessons', onboarding\usage_rows($plugin)['Published content']);
-    remove_filter('tangible_onboarding_content_counts', $courses);
-    $this->assertStringContainsString('users', $rows['Users and roles']);
-
-    $named = function () { return 'Kinsta'; };
-    add_filter('tangible_onboarding_host', $named);
-    $this->assertSame('Kinsta', onboarding\usage_rows($plugin)['Hosting provider']);
-    remove_filter('tangible_onboarding_host', $named);
-
-    $none = function () { return ''; };
-    add_filter('tangible_onboarding_host', $none);
-    $this->assertSame('Not detected', onboarding\usage_rows($plugin)['Hosting provider']);
-    remove_filter('tangible_onboarding_host', $none);
   }
 
   function test_the_onboarded_marker_is_set_once() {

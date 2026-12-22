@@ -115,6 +115,17 @@ final class SiteConnection {
         return (bool) apply_filters('tangible_connect_is_local_site', $local);
     }
 
+    /** The one plain line under "Connected as …" while the address isn't verified, else ''. */
+    public function unverifiedNote(): string {
+        if (!$this->isConnected() || $this->isVerified()) {
+            return '';
+        }
+
+        return $this->isLocalSite()
+            ? __('This is a local site, so it\'s linked to your account without the online check.', 'tangible-connect')
+            : __('We\'ll finish linking this site once it\'s online.', 'tangible-connect');
+    }
+
     // ── the grant ─────────────────────────────────────────────────────────
 
     /**
