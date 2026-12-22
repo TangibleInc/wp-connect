@@ -239,7 +239,7 @@ final class Hub {
     }
 
     private function usageDataDescription(): string {
-        return __("Helps us make Tangible plugins work better on sites like yours. Shares the basics about this site: the software versions it runs, its theme and other plugins, its hosting, its page speed, and how many users and how much content it has. Never what's in your content, and never who your users or visitors are.", 'tangible-connect');
+        return __('Help us make Tangible plugins work better on sites like yours by sharing some basic information about this site.', 'tangible-connect');
     }
 
     private function printConnection(): void {
