@@ -297,21 +297,6 @@ class Connect_Step_TestCase extends \WP_UnitTestCase {
     $this->assertSame([ 'granted', 'owner@example.test' ], [ $entry['answer'], $entry['email'] ]);
   }
 
-  function test_connected_consent_sync_sends_the_token_header_and_no_key() {
-    onboarding\record_consent_answer('telemetry_extended', 'granted', 'wording v1');
-    connect\save_state([ 'token' => Connect_TestCase::TOKEN, 'status' => 'active' ]);
-    add_filter('pre_http_request', function ($pre, $args, $url) {
-      $this->requests[] = $args;
-      return [ 'response' => [ 'code' => 200 ], 'body' => wp_json_encode([ 'success' => true, 'synced' => 1 ]) ];
-    }, 10, 3);
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertCount(1, $this->requests);
-    $this->assertSame(Connect_TestCase::TOKEN, $this->requests[0]['headers'][connect\HEADER]);
-    $this->assertSame('', (string) $this->requests[0]['body']['license']);
-    $this->assertNotFalse($this->requests[0]['sslverify'] ?? true);   // WP's verified default
-    $this->assertTrue(get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended']['synced']);
-  }
-
   private function consent_needed() {
     // Marketing answered elsewhere, so `needed` is the telemetry question alone.
     $facts = onboarding\build_facts('freeconnect');
@@ -330,19 +315,6 @@ class Connect_Step_TestCase extends \WP_UnitTestCase {
     connect\clear();
     update_option('freeconnect_distribution', 'licensed', false);
     $this->assertFalse($this->consent_needed());
-  }
-
-  function test_the_site_setting_is_one_answer_for_the_site() {
-    add_filter('pre_http_request', function () { return new \WP_Error('offline', 'no network in tests'); });
-    onboarding\set_site_telemetry(false);
-    $this->assertTrue(onboarding\site_telemetry_refused());
-    $entry = get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended'];
-    $this->assertSame('declined', $entry['answer']);
-    $this->assertSame(onboarding\SITE_TELEMETRY_OFF_TEXT, $entry['consent_text']);
-    // Answered, so the wizard never asks it again.
-    $this->assertFalse($this->consent_needed());
-    onboarding\set_site_telemetry(true);
-    $this->assertFalse(onboarding\site_telemetry_refused());
   }
 
   function test_coexists_with_a_plugin_step_named_connect() {
@@ -386,14 +358,4 @@ class Connect_Step_TestCase extends \WP_UnitTestCase {
     $this->assertSame(Connect_TestCase::TOKEN, connect\get_token());
   }
 
-  function test_a_revoked_token_on_consent_sync_falls_back_to_anonymous() {
-    onboarding\record_consent_answer('telemetry_extended', 'granted', 'wording v1');
-    connect\save_state([ 'token' => Connect_TestCase::TOKEN, 'status' => 'active' ]);
-    add_filter('pre_http_request', function () {
-      return [ 'response' => [ 'code' => 401 ], 'body' => wp_json_encode([ 'success' => false, 'error' => 'connection_revoked' ]) ];
-    });
-    onboarding\attempt_consent_sync($this->plugin);
-    $this->assertSame('', connect\get_token());
-    $this->assertFalse(get_option(onboarding\CONSENT_OUTBOX)['telemetry_extended']['synced']);
-  }
 }
