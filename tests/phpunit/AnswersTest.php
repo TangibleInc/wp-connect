@@ -1,7 +1,7 @@
 <?php
 
 use Tangible\Connect\Connect;
-use Tangible\Connect\Identity;
+use Tangible\Connect\SiteIdentity;
 
 /**
  * What people answered: stored on the site first, then delivered to
@@ -20,7 +20,7 @@ class AnswersTest extends WP_UnitTestCase {
   function setUp(): void {
     parent::setUp();
     $this->requests = [];
-    $this->connect = Connect::register( connect_test_plugin( 'answers', [ 'version' => '3.1.0' ] ), [ 'identity' => Identity::siteConnection() ] );
+    $this->connect = Connect::register( connect_test_plugin( 'answers', [ 'version' => '3.1.0' ] ), [ 'identity' => new SiteIdentity() ] );
   }
 
   private function as_connected(): void {
@@ -86,7 +86,7 @@ class AnswersTest extends WP_UnitTestCase {
 
   function test_one_answer_covers_every_plugin_on_the_site() {
     $this->offline();
-    $other = Connect::register( connect_test_plugin( 'answers-other' ), [ 'identity' => Identity::siteConnection() ] );
+    $other = Connect::register( connect_test_plugin( 'answers-other' ), [ 'identity' => new SiteIdentity() ] );
     $this->telemetry( false );
     $this->assertTrue( $other->isAnswered( 'telemetry' ) );
   }

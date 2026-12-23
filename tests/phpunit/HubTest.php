@@ -2,7 +2,7 @@
 
 use Tangible\Connect\Connect;
 use Tangible\Connect\Hub;
-use Tangible\Connect\Identity;
+use Tangible\Connect\SiteIdentity;
 
 require_once __DIR__ . '/framework-hub.php';
 
@@ -41,7 +41,7 @@ class HubTest extends WP_UnitTestCase {
   }
 
   private function register( string $slug, string $title ): Connect {
-    return Connect::register( connect_test_plugin( $slug, [ 'title' => $title, 'version' => '3.1.0' ] ), [ 'identity' => Identity::siteConnection() ] );
+    return Connect::register( connect_test_plugin( $slug, [ 'title' => $title, 'version' => '3.1.0' ] ), [ 'identity' => new SiteIdentity() ] );
   }
 
   private function connected( string $status = 'active' ): void {

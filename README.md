@@ -8,7 +8,7 @@
 
 ```php
 use Tangible\Connect\Connect;
-use Tangible\Connect\Identity;
+use Tangible\Connect\SiteIdentity;
 use Tangible\Foundation\Plugin;
 
 $plugin = new Plugin(
@@ -19,11 +19,11 @@ $plugin = new Plugin(
 );
 
 $connect = Connect::register($plugin, [
-    'identity' => Identity::siteConnection(),
+    'identity' => new SiteIdentity(),
 ]);
 ```
 
-- **`identity`** is required: how the plugin identifies itself to tangible.one. A free plugin uses the connection shared by the whole site. Paid plugins will use their license key instead, never the site's connection.
+- **`identity`** is required: how the plugin identifies itself to tangible.one. A free plugin's is a `SiteIdentity`, the connection shared by the whole site. Paid plugins will use their license key instead, never the site's connection: the licensing package will bring its own `Tangible\Foundation\Identity`. Until Connect can work with one, it refuses any other kind.
 - **`onboarding`** is optional: the questions the plugin's setup may ask, from `connect`, `telemetry` and `marketing`. All of them by default; `false` for none.
 - **`short_title`** is optional: the plugin's name in a sentence. The title otherwise.
 - **`release_notes_title`** is optional: how the marketing question is worded.

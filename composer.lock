@@ -12,12 +12,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TangibleInc/wp-foundation.git",
-                "reference": "501ffdbf3dc74cabfe9e85d3bf8633b11175f815"
+                "reference": "85a55f4c1ec46d4e0267eefe7644b42df16640fa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TangibleInc/wp-foundation/zipball/501ffdbf3dc74cabfe9e85d3bf8633b11175f815",
-                "reference": "501ffdbf3dc74cabfe9e85d3bf8633b11175f815",
+                "url": "https://api.github.com/repos/TangibleInc/wp-foundation/zipball/85a55f4c1ec46d4e0267eefe7644b42df16640fa",
+                "reference": "85a55f4c1ec46d4e0267eefe7644b42df16640fa",
                 "shasum": ""
             },
             "require": {
@@ -60,12 +60,12 @@
             "license": [
                 "GPL-2.0-or-later"
             ],
-            "description": "The shared vocabulary of Tangible's WordPress packages: one typed description of a plugin.",
+            "description": "The shared vocabulary of Tangible's WordPress packages: what a plugin is, and how it identifies itself to tangible.one.",
             "support": {
                 "source": "https://github.com/TangibleInc/wp-foundation/tree/main",
                 "issues": "https://github.com/TangibleInc/wp-foundation/issues"
             },
-            "time": "2026-12-22T05:51:54+00:00"
+            "time": "2026-12-23T14:05:47+00:00"
         }
     ],
     "packages-dev": [

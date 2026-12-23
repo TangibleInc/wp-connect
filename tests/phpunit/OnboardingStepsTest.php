@@ -1,7 +1,7 @@
 <?php
 
 use Tangible\Connect\Connect;
-use Tangible\Connect\Identity;
+use Tangible\Connect\SiteIdentity;
 use Tangible\Foundation\Plugin;
 
 /**
@@ -35,7 +35,7 @@ class OnboardingStepsTest extends WP_UnitTestCase {
   }
 
   private function register( Plugin $plugin, array $args = [] ): Connect {
-    return Connect::register( $plugin, $args + [ 'identity' => Identity::siteConnection() ] );
+    return Connect::register( $plugin, $args + [ 'identity' => new SiteIdentity() ] );
   }
 
   private function as_connected( string $status = 'active' ): void {

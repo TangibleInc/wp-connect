@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tangible\Connect;
 
+use Tangible\Foundation\Identity;
 use Tangible\Foundation\Plugin;
 
 \defined('ABSPATH') || exit;
@@ -12,7 +13,7 @@ use Tangible\Foundation\Plugin;
  * A plugin's way to talk to tangible.one.
  *
  *   $connect = Connect::register($plugin, [
- *       'identity' => Identity::siteConnection(),
+ *       'identity' => new SiteIdentity(),
  *   ]);
  *
  * register() is the package's one static entry point. What it returns is an
@@ -62,8 +63,9 @@ final class Connect {
      *
      * $args:
      *
-     *   identity             required: how the plugin identifies itself. See
-     *                        Identity
+     *   identity             required: how the plugin identifies itself. A free
+     *                        plugin's is a SiteIdentity, the only kind
+     *                        supported so far
      *   onboarding           the questions its setup may ask: any of
      *                        'connect', 'telemetry' and 'marketing', or false
      *                        for none. Default: all of them
@@ -97,7 +99,12 @@ final class Connect {
 
         $identity = $args['identity'] ?? null;
         if (!$identity instanceof Identity) {
-            throw new \InvalidArgumentException(esc_html("Connect::register(): \"{$slug}\" needs an identity, such as Identity::siteConnection()"));
+            throw new \InvalidArgumentException(esc_html("Connect::register(): \"{$slug}\" needs an identity, such as new SiteIdentity()"));
+        }
+        if (!$identity instanceof SiteIdentity) {
+            // Everything here still answers as the site. Accepting a license
+            // would send a paid plugin's answers as the connected account.
+            throw new \InvalidArgumentException(esc_html("Connect::register(): \"{$slug}\" has an identity Connect can't use yet, only SiteIdentity"));
         }
 
         $questions = $args['onboarding'] ?? self::QUESTIONS;

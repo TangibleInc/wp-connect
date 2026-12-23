@@ -32,7 +32,7 @@ if ( ! defined( 'CONNECT_DEMO_WITHOUT_CONNECT' ) ) {
 	\Tangible\Connect\Connect::register(
 		$connect_demo,
 		array(
-			'identity'    => \Tangible\Connect\Identity::siteConnection(),
+			'identity'    => new \Tangible\Connect\SiteIdentity(),
 			'short_title' => 'Demo',
 		)
 	);
