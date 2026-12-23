@@ -1,8 +1,8 @@
 <?php
 
 use Tangible\Connect\Connect;
-use Tangible\Connect\Identity;
 use Tangible\Connect\SiteConnection;
+use Tangible\Connect\SiteIdentity;
 
 /**
  * The site's connection, wp-admin side: start, return (exchange and confirm),
@@ -33,7 +33,7 @@ class SiteConnectionTest extends WP_UnitTestCase {
   }
 
   private function register( string $slug ): Connect {
-    return Connect::register( connect_test_plugin( $slug ), [ 'identity' => Identity::siteConnection() ] );
+    return Connect::register( connect_test_plugin( $slug ), [ 'identity' => new SiteIdentity() ] );
   }
 
   /** What the framework stores, and this package with it. */
