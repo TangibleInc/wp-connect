@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "756c379a169164cf9ca78ce610570054",
+    "content-hash": "e6b3f5cbbd05248180526e85b1bb99a1",
     "packages": [
         {
             "name": "tangible/wp-foundation",
-            "version": "dev-main",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/TangibleInc/wp-foundation.git",
@@ -33,7 +33,6 @@
                 "wp-phpunit/wp-phpunit": "*",
                 "yoast/phpunit-polyfills": "^2.0"
             },
-            "default-branch": true,
             "type": "jetpack-library",
             "autoload": {
                 "psr-4": {
@@ -62,7 +61,7 @@
             ],
             "description": "The shared vocabulary of Tangible's WordPress packages: what a plugin is, and how it identifies itself to tangible.one.",
             "support": {
-                "source": "https://github.com/TangibleInc/wp-foundation/tree/main",
+                "source": "https://github.com/TangibleInc/wp-foundation/tree/v0.2.0",
                 "issues": "https://github.com/TangibleInc/wp-foundation/issues"
             },
             "time": "2026-12-23T14:05:47+00:00"
@@ -5488,9 +5487,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "tangible/wp-foundation": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
