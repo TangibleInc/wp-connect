@@ -25,8 +25,8 @@
     "automattic/jetpack-autoloader": "^6.0",
     "automattic/jetpack-composer-plugin": "^5.0",
     "tangible/wp-connect": "@dev",
-    "tangible/wp-foundation": "dev-main",
-    "tangible/wp-onboarder": "dev-main",
+    "tangible/wp-foundation": "^0.2",
+    "tangible/wp-onboarder": "^0.2",
     "tangible/wp-package-translations": "^0.1"
   },
   "extra": {
